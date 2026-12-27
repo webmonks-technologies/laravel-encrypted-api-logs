@@ -131,6 +131,68 @@ $log->response['body'];
 
 </details>
 
+## Settings
+
+Publish the config with `php artisan vendor:publish --tag=api-logs-config`.
+
+| Setting | `.env` | Default | What it does |
+|---|---|---|---|
+| `enabled` | `API_LOGS_ENABLED` | `true` | Turns all logging on or off |
+| `key` | `API_LOGS_KEY` | `APP_KEY` | Encryption key for the logs |
+| `connection` | `API_LOGS_CONNECTION` | default connection | Database connection for the logs |
+| `table` | | `api_logs` | Table name. Set it before you migrate. |
+| `outgoing` | `API_LOGS_OUTGOING` | `true` | Log calls your app makes |
+| `except` | | none | URLs to skip. `*` matches anything. |
+| `mask` | | passwords, tokens, OTPs, keys, PAN and more | Fields to hide before encryption |
+| `max_body_kb` | | `64` | Larger bodies are not stored, only their size |
+| `keep_days` | `API_LOGS_KEEP_DAYS` | `30` | Delete older logs. `null` keeps everything. |
+| `viewer.enabled` | | `true` | Turns the viewer on or off |
+| `viewer.path` | | `api-logs` | Address of the viewer |
+| `viewer.middleware` | | `web` | Middleware for the viewer |
+
+## What is encrypted
+
+| Encrypted | Readable, so you can filter |
+|---|---|
+| Headers | Method and URL without its query string |
+| Query string | Status and duration |
+| Request body | User id and IP address |
+| Response body | Direction and date |
+
+## Recipes
+
+**Find failed calls to one service**
+
+```php
+use Webmonks\ApiLogs\ApiLog;
+
+ApiLog::query()
+    ->where('direction', 'outgoing')
+    ->where('url', 'like', 'https://api.example.com/%')
+    ->where(fn ($query) => $query->where('status', '>=', 400)->orWhereNull('status')) // null: no response
+    ->latest('id')
+    ->get();
+```
+
+**Find slow calls**
+
+```php
+ApiLog::query()->where('duration_ms', '>', 2000)->latest('id')->get();
+```
+
+`request` and `response` are left out of `toArray()` and JSON, so decrypted data does not leak by accident.
+
+## Problems and fixes
+
+| Problem | Fix |
+|---|---|
+| `/api-logs` shows 403 | Define the `viewApiLogs` gate and sign in as a user it allows |
+| Incoming calls are missing | Add the `api.log` middleware to those routes |
+| Outgoing calls are missing | Only Laravel's HTTP client (`Http::get()` and similar) is logged, not cURL or Guzzle used directly |
+| A log cannot be decrypted | The key changed after it was written. Put the old key back to read it. |
+| The body says "not stored" | It was not JSON or form data, or it was over `max_body_kb` |
+| Old logs are not deleted | Laravel's scheduler must be running on the server |
+
 ## Good to know
 
 - Headers, query strings and bodies are encrypted. The URL path, status, time, duration, user id and IP address are not, so you can filter by them. Do not put secrets in a URL path.

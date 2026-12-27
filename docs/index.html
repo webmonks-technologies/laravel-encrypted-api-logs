@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel Encrypted API Logs guide</title>
+<style>
+:root{color-scheme:light dark;--h:215;--bg:light-dark(#fff,oklch(.19 .01 var(--h)));--ink:light-dark(oklch(.24 .02 var(--h)),oklch(.93 .01 var(--h)));--soft:light-dark(oklch(.45 .02 var(--h)),oklch(.76 .015 var(--h)));--line:light-dark(oklch(.9 .01 var(--h)),oklch(.33 .015 var(--h)));--accent:light-dark(oklch(.5 .16 var(--h)),oklch(.78 .12 var(--h)));--on:light-dark(#fff,oklch(.19 .02 var(--h)));--code:oklch(.23 .02 var(--h))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.6 system-ui,sans-serif}
+main,header{max-width:60rem;margin:auto;padding-inline:1.25rem}
+header{padding-block:3.5rem 1.5rem}
+h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 .75rem;text-wrap:balance}
+h2{font-size:1.5rem;letter-spacing:-.01em;margin:3.5rem 0 1rem}
+h3{font-size:1.0625rem;margin:0 0 .35rem}
+p{max-width:65ch;margin:0 0 .75rem}
+header>p{font-size:1.2rem;color:var(--soft)}
+a{color:var(--accent);text-underline-offset:.2em}
+nav a{margin-right:1.25rem}
+.pick{position:sticky;top:0;z-index:1;background:var(--bg);border-block:1px solid var(--line);padding-block:.75rem;margin-top:1.5rem}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+legend{float:left;padding:0;margin-right:.6rem;font-weight:600}
+label input{position:absolute;opacity:0}
+label span{display:block;min-width:2.75rem;text-align:center;padding:.4rem .7rem;border:1px solid var(--line);border-radius:.5rem;cursor:pointer;font-variant-numeric:tabular-nums}
+label span:hover{border-color:var(--accent)}
+label input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+label input:focus-visible+span,button:focus-visible,summary:focus-visible,pre:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pick p{margin:.5rem 0 0;color:var(--soft)}
+.shots{margin-top:2rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+button{font:inherit;font-size:.95rem;color:inherit;background:none;border:1px solid var(--line);border-radius:.5rem;padding:.35rem .75rem;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+figure{margin:0}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.6rem}
+ol{list-style:none;margin:0;padding:0;counter-reset:s}
+ol>li{counter-increment:s;display:grid;grid-template-columns:2.25rem minmax(0,1fr);margin-bottom:2rem}
+ol>li::before{content:counter(s);color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+ol>li>*{grid-column:2}
+ol>li::before{grid-row:1}
+[hidden]{display:none!important}
+.code{position:relative}
+pre{margin:0;overflow-x:auto;background:var(--code);color:#f2f2f5;border-radius:.6rem;padding:3rem 1.1rem 1rem;font:.9rem/1.6 ui-monospace,Consolas,monospace}
+.copy{position:absolute;top:.55rem;right:.55rem;color:#f2f2f5;background:oklch(.34 .02 var(--h));border-color:oklch(.45 .02 var(--h));font-size:.85rem}
+:not(pre)>code{font:.92em ui-monospace,Consolas,monospace;background:color-mix(in oklch,var(--accent) 10%,transparent);padding:.1em .35em;border-radius:.3em;overflow-wrap:anywhere}
+details{border-bottom:1px solid var(--line);padding-block:.85rem}
+summary{cursor:pointer;font-weight:600}
+details>*+*{margin-top:.75rem}
+.notes{padding-left:1.2rem;max-width:68ch}
+.notes li{margin-bottom:.6rem}
+.brand{display:inline-block;margin:0 0 1.75rem}
+.brand img{width:auto;height:3rem;border:0;border-radius:.4rem;background:#fff;padding:.3rem}
+.about{border-top:1px solid var(--line);margin-top:3.5rem}
+.about h2{margin-top:2rem}
+.cta{display:inline-block;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:.55rem 1rem;border-radius:.5rem;margin-right:.75rem}
+footer{color:var(--soft);padding-block:3rem}
+</style>
+</head>
+<body>
+<header>
+<a class=brand href="https://webmonks.in"><img src="webmonks-technologies.png" alt="WebMonks Technologies"></a>
+<h1>Laravel Encrypted API Logs</h1>
+<p>Logs the API calls your app receives and makes, with encrypted bodies and hidden secrets.</p>
+<nav aria-label="Links"><a href="https://github.com/webmonks-technologies/laravel-encrypted-api-logs">GitHub</a></nav>
+</header>
+<main>
+<div class="pick">
+<fieldset><legend>Your Laravel version</legend><label><input type=radio name=v value=8><span>8</span></label><label><input type=radio name=v value=9><span>9</span></label><label><input type=radio name=v value=10><span>10</span></label><label><input type=radio name=v value=11><span>11</span></label><label><input type=radio name=v value=12><span>12</span></label><label><input type=radio name=v value=13 checked><span>13</span></label></fieldset>
+<div aria-live="polite"><p data-v="8">Laravel 8 runs on PHP 7.3 to 8.1. <strong>Tested on PHP 7.4</strong>.</p><p data-v="9">Laravel 9 runs on PHP 8.0 to 8.2. <strong>Tested on PHP 8.0</strong>.</p><p data-v="10">Laravel 10 runs on PHP 8.1 to 8.3. <strong>Tested on PHP 8.1</strong>.</p><p data-v="11">Laravel 11 runs on PHP 8.2 to 8.4. <strong>Tested on PHP 8.2</strong>.</p><p data-v="12">Laravel 12 runs on PHP 8.2 to 8.5. <strong>Tested on PHP 8.4</strong>.</p><p data-v="13">Laravel 13 runs on PHP 8.3 to 8.5. <strong>Tested on PHP 8.5</strong>.</p></div>
+</div>
+<section class=shots aria-label=Screenshots><div class=tabs><button type=button aria-pressed=true data-shot=0>All calls</button><button type=button aria-pressed=false data-shot=1>One call, decrypted</button></div><figure><img src="list.png" alt="All calls" width=1280 height=800></figure><figure hidden><img src="call.png" alt="One call, decrypted" width=1280 height=800></figure></section>
+<section><h2>Setup</h2><ol><li><h3>Install</h3><p>Calls made with the Laravel HTTP client are logged from now on.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>composer require webmonks/laravel-encrypted-api-logs
+php artisan migrate</code></pre></div></li><li><h3>Give the logs their own key</h3><p>Recommended. Without it, <code>APP_KEY</code> is used. Keep the key safe: logs cannot be read without it.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>php artisan key:generate --show   # copy the result into .env
+
+API_LOGS_KEY=base64:...</code></pre></div></li><li><h3>Log incoming calls</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>Route::middleware(&#039;api.log&#039;)-&gt;group(function () {
+    // your API routes
+});</code></pre></div></li><li><h3>Choose who can open the logs</h3><p>Use your own rule here. Until this gate exists, <code>/api-logs</code> returns 403 for everyone.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// app/Providers/AppServiceProvider.php, in boot()
+Gate::define(&#039;viewApiLogs&#039;, fn ($user) =&gt; $user-&gt;is_admin);</code></pre></div></li><li><h3>Open the viewer</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>https://your-app.test/api-logs</code></pre></div></li></ol></section>
+<section><h2>Usage</h2><details><summary>Hide more fields</summary><p>Write names in lower case without <code>-</code> or <code>_</code>. Publish the config first with <code>php artisan vendor:publish --tag=api-logs-config</code>.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/api-logs.php
+&#039;mask&#039; =&gt; [..., &#039;bankaccount&#039;, &#039;*salary*&#039;],</code></pre></div></details><details><summary>Skip some URLs</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>&#039;except&#039; =&gt; [&#039;*/api/health&#039;, &#039;https://maps.example.com/*&#039;],</code></pre></div></details><details><summary>Turn parts off</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>API_LOGS_ENABLED=false    # everything
+API_LOGS_OUTGOING=false   # only calls your app makes</code></pre></div></details><details><summary>Keep logs for longer</summary><p>The default is 30 days. Old logs are deleted daily if the Laravel scheduler runs on your server. You can also run <code>php artisan api-logs:clean</code>.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>API_LOGS_KEEP_DAYS=90</code></pre></div></details><details><summary>Read a log in code</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$log = Webmonks\ApiLogs\ApiLog::query()-&gt;latest(&#039;id&#039;)-&gt;first();
+$log-&gt;request[&#039;body&#039;];   // decrypted
+$log-&gt;response[&#039;body&#039;];</code></pre></div></details></section>
+<section><h2>Good to know</h2><ul class=notes><li>Headers, query strings and bodies are encrypted. The URL path, status, time, duration, user id and IP address are not, so you can filter by them. Do not put secrets in a URL path.</li><li>Passwords, tokens, OTPs, API keys, PAN and Aadhaar fields are replaced by <code>[hidden]</code>, and card numbers by <code>[card]</code>, before encryption.</li><li>Secrets in fields with unusual names are not recognised. Add those names to <code>mask</code>.</li><li>Only JSON and form bodies are stored. For XML, plain text, files and bodies over 64 KB, only the type and size are kept.</li><li>Calls made with cURL or Guzzle directly are not logged, only calls made with the Laravel HTTP client.</li><li>Anyone who has the key and the database can read the logs.</li><li>An outgoing call logged inside a database transaction is lost if that transaction rolls back. Set <code>API_LOGS_CONNECTION</code> to a separate connection to keep it.</li></ul></section>
+<section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2012, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/laravelodoo">Laravel Odoo</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/webmonks-technologies/laravel-2fa">Laravel 2FA</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>, <a href="https://github.com/webmonks-technologies/india-toolkit">India Toolkit</a>, <a href="https://github.com/webmonks-technologies/laravel-document-numbers">Laravel Document Numbers</a>, <a href="https://github.com/webmonks-technologies/laravel-activitylog">Laravel Activity Log</a>.</p></section>
+<footer><p>Package PHP requirement: <code>^7.4|^8.0</code>. The full test suite passes on every version marked as tested, with SQLite and MySQL.</p></footer>
+</main>
+<script>
+const pick = v => document.querySelectorAll('[data-v]').forEach(el => el.hidden = !el.dataset.v.split(' ').includes(v));
+document.querySelectorAll('input[name=v]').forEach(i => i.addEventListener('change', () => pick(i.value)));
+pick(document.querySelector('input[name=v]:checked').value);
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  const code = b.nextElementSibling;
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+  setTimeout(() => b.textContent = 'Copy', 1600);
+}));
+document.querySelectorAll('[data-shot]').forEach((b, i, all) => b.addEventListener('click', () => {
+  all.forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('.shots figure').forEach((f, n) => f.hidden = n !== i);
+}));
+</script>
+</body>
+</html>

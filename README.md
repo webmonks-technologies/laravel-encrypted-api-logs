@@ -140,6 +140,7 @@ Publish the config with `php artisan vendor:publish --tag=api-logs-config`.
 | `enabled` | `API_LOGS_ENABLED` | `true` | Turns all logging on or off |
 | `key` | `API_LOGS_KEY` | `APP_KEY` | Encryption key for the logs |
 | `connection` | `API_LOGS_CONNECTION` | default connection | Database connection for the logs |
+| `queue` | `API_LOGS_QUEUE` | none | Name of the queue that writes the logs. Empty writes them directly. |
 | `table` | | `api_logs` | Table name. Set it before you migrate. |
 | `outgoing` | `API_LOGS_OUTGOING` | `true` | Log calls your app makes |
 | `except` | | none | URLs to skip. `*` matches anything. |
@@ -149,6 +150,19 @@ Publish the config with `php artisan vendor:publish --tag=api-logs-config`.
 | `viewer.enabled` | | `true` | Turns the viewer on or off |
 | `viewer.path` | | `api-logs` | Address of the viewer |
 | `viewer.middleware` | | `web` | Middleware for the viewer |
+
+### Write logs through the queue
+
+Set the name of a queue, and keep a worker running for it:
+
+```ini
+API_LOGS_QUEUE=default
+```
+
+- The bodies are encrypted first, so the queue and the failed jobs table never hold them readable.
+- If the queue cannot be reached, the log is written directly.
+- Logs of incoming calls are already written after the response is sent. The queue helps most when your app makes many outgoing calls, or when the log database is slow.
+- SQS limits the size of a message. Lower `max_body_kb` if large bodies are refused. Those logs are written directly.
 
 ## What is encrypted
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Webmonks\ApiLogs;
 
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\Client\Response as ClientResponse;
 use Illuminate\Http\Request;
@@ -74,10 +75,28 @@ final class Recorder
             if (! config('api-logs.enabled') || Str::is(config('api-logs.except'), $url)) {
                 return;
             }
-            ApiLog::query()->create($row($url));
+            self::write((new ApiLog)->forceFill($row($url)));
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /** The bodies are encrypted before they go to the queue. A queue that is down does not lose the log. */
+    private static function write(ApiLog $log): void
+    {
+        $queue = config('api-logs.queue');
+        if ($queue) {
+            try {
+                $log->setCreatedAt($log->freshTimestamp());
+                app(Dispatcher::class)->dispatch((new WriteLog($log->getAttributes()))->onQueue($queue)->beforeCommit());
+
+                return;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        $log->save();
     }
 
     /** The URL is stored readable, so the query string and any user:password part are left out. */

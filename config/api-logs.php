@@ -8,6 +8,9 @@ return [
     'key' => env('API_LOGS_KEY'),
 
     'connection' => env('API_LOGS_CONNECTION'),
+
+    // Name of the queue that writes the logs, for example "default". Empty writes them directly.
+    'queue' => env('API_LOGS_QUEUE'),
     'table' => 'api_logs',
 
     // Calls your app makes with Laravel's HTTP client.

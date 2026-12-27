@@ -153,6 +153,44 @@ final class ApiLogsTest extends TestCase
         self::assertSame(0, ApiLog::query()->count(), 'nothing is stored unencrypted');
     }
 
+    public function test_the_queue_holds_only_encrypted_bodies(): void
+    {
+        Schema::create('jobs', function ($table) {
+            $table->bigIncrements('id');
+            $table->string('queue');
+            $table->longText('payload');
+            $table->unsignedTinyInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+        config(['api-logs.queue' => 'logs', 'queue.default' => 'database', 'queue.connections.database' => ['driver' => 'database', 'table' => 'jobs', 'queue' => 'default', 'retry_after' => 90]]);
+
+        $this->postJson('api/echo', ['email' => 'asha@example.com', 'password' => 'pw-123'])->assertStatus(201);
+        self::assertSame(0, ApiLog::query()->count());
+        $job = DB::table('jobs')->sole();
+        self::assertSame('logs', $job->queue);
+        foreach (['asha@example.com', 'pw-123', 'visible-note'] as $private) {
+            self::assertStringNotContainsString($private, $job->payload);
+        }
+
+        $sent = now()->startOfSecond();
+        $this->travel(2)->hours();
+        $this->artisan('queue:work', ['--once' => true, '--queue' => 'logs'])->assertExitCode(0);
+        $log = ApiLog::query()->sole();
+        self::assertSame(['asha@example.com', '[hidden]', 201], [$log->request['body']['email'], $log->request['body']['password'], (int) $log->status]);
+        self::assertLessThan(60, abs($sent->diffInSeconds($log->created_at)), 'the time of the call, not of the worker');
+    }
+
+    public function test_a_queue_that_is_down_does_not_lose_the_log(): void
+    {
+        config(['api-logs.queue' => 'logs', 'queue.default' => 'database', 'queue.connections.database' => ['driver' => 'database', 'table' => 'missing', 'queue' => 'default', 'retry_after' => 90]]);
+
+        $this->postJson('api/echo', ['email' => 'asha@example.com'])->assertStatus(201);
+        self::assertSame('asha@example.com', ApiLog::query()->sole()->request['body']['email']);
+        self::assertStringNotContainsString('asha@example.com', $this->raw());
+    }
+
     public function test_only_approved_users_can_open_the_viewer(): void
     {
         config(['api-logs.key' => 'base64:'.base64_encode(str_repeat('z', 32))]);

@@ -214,3 +214,5 @@ Our other Laravel packages: [Laravel Log Viewer](https://github.com/damku999/Lar
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
+
+This package also exists for [Go](https://github.com/webmonks-technologies/laravel-encrypted-api-logs-go) and [Rust](https://github.com/webmonks-technologies/laravel-encrypted-api-logs-rust), and there is a [Filament plugin](https://github.com/webmonks-technologies/filament-encrypted-api-logs).

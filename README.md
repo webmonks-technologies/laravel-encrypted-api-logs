@@ -2,6 +2,9 @@
 
 Logs the API calls your app receives and makes, with encrypted bodies and hidden secrets.
 
+[![Version](https://img.shields.io/packagist/v/webmonks/laravel-encrypted-api-logs.svg?style=flat-square)](https://packagist.org/packages/webmonks/laravel-encrypted-api-logs)
+[![Downloads](https://img.shields.io/packagist/dt/webmonks/laravel-encrypted-api-logs.svg?style=flat-square)](https://packagist.org/packages/webmonks/laravel-encrypted-api-logs)
+[![Stars](https://img.shields.io/github/stars/webmonks-technologies/laravel-encrypted-api-logs?style=flat-square&label=stars)](https://github.com/webmonks-technologies/laravel-encrypted-api-logs)
 ![Laravel](https://img.shields.io/badge/Laravel-8%20to%2013-ff2d20?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-%5E7.4%7C%5E8.0-777bb4?style=flat-square)
 
